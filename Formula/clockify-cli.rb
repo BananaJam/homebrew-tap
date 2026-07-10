@@ -1,66 +1,41 @@
 class ClockifyCli < Formula
-  desc "A fast terminal client for Clockify time tracking — CLI, TUI, and prompt integration"
+  desc "Fast terminal client for Clockify time tracking with CLI, TUI, and prompts"
   homepage "https://github.com/BananaJam/clockify-cli"
-  version "0.1.1"
-  if OS.mac?
-    if Hardware::CPU.arm?
-      url "https://github.com/BananaJam/clockify-cli/releases/download/v0.1.1/clockify-cli-aarch64-apple-darwin.tar.xz"
-      sha256 "fe801d814abe19b7bcae3b0609241d7550ce5bddb85b2bbdfef6b3e5134c005e"
-    end
-    if Hardware::CPU.intel?
-      url "https://github.com/BananaJam/clockify-cli/releases/download/v0.1.1/clockify-cli-x86_64-apple-darwin.tar.xz"
-      sha256 "94a35e0213a4fc9ea8c71571228f0cb374b93e83cc9c40471c9c85557ff83d19"
-    end
-  end
-  if OS.linux?
-    if Hardware::CPU.arm?
-      url "https://github.com/BananaJam/clockify-cli/releases/download/v0.1.1/clockify-cli-aarch64-unknown-linux-gnu.tar.xz"
-      sha256 "3759e5fa308c0fe290251967fd6301c0e3663c4a02c7c1c18a3cec4f849db217"
-    end
-    if Hardware::CPU.intel?
-      url "https://github.com/BananaJam/clockify-cli/releases/download/v0.1.1/clockify-cli-x86_64-unknown-linux-gnu.tar.xz"
-      sha256 "1dd9d4de5f039de4d97dac9e70b24b6d772dfd2f867bddd34495bbdcf6a62236"
-    end
-  end
+  version "1.0.0"
   license any_of: ["MIT", "Apache-2.0"]
 
-  BINARY_ALIASES = {
-    "aarch64-apple-darwin":      {},
-    "aarch64-unknown-linux-gnu": {},
-    "x86_64-apple-darwin":       {},
-    "x86_64-pc-windows-gnu":     {},
-    "x86_64-unknown-linux-gnu":  {},
-  }.freeze
-
-  def target_triple
-    cpu = Hardware::CPU.arm? ? "aarch64" : "x86_64"
-    os = OS.mac? ? "apple-darwin" : "unknown-linux-gnu"
-
-    "#{cpu}-#{os}"
+  on_macos do
+    on_arm do
+      url "https://github.com/BananaJam/clockify-cli/releases/download/v#{version}/clockify-cli-aarch64-apple-darwin.tar.xz"
+      sha256 "05d9d8c041921803ba28ff6f67a7385dcbaabf988d36a620f84f1c36d98bb4fa"
+    end
+    on_intel do
+      url "https://github.com/BananaJam/clockify-cli/releases/download/v#{version}/clockify-cli-x86_64-apple-darwin.tar.xz"
+      sha256 "f2ac3d3b5e48028ec3863724982b2456b2a8c33cfbdb8958d8aa691a24933c59"
+    end
   end
-
-  def install_binary_aliases!
-    BINARY_ALIASES[target_triple.to_sym].each do |source, dests|
-      dests.each do |dest|
-        bin.install_symlink bin/source.to_s => dest
-      end
+  on_linux do
+    on_arm do
+      url "https://github.com/BananaJam/clockify-cli/releases/download/v#{version}/clockify-cli-aarch64-unknown-linux-gnu.tar.xz"
+      sha256 "b32a7f8cb7612cb038d87a9d6e1f51fc18c5243d74d0f17ac504ba4edff9e19d"
+    end
+    on_intel do
+      url "https://github.com/BananaJam/clockify-cli/releases/download/v#{version}/clockify-cli-x86_64-unknown-linux-gnu.tar.xz"
+      sha256 "057873b890d9658ac9ec22f4967c2e2873be39e94112ec18cd6e4b4f1a7f786a"
     end
   end
 
   def install
-    bin.install "clockify" if OS.mac? && Hardware::CPU.arm?
-    bin.install "clockify" if OS.mac? && Hardware::CPU.intel?
-    bin.install "clockify" if OS.linux? && Hardware::CPU.arm?
-    bin.install "clockify" if OS.linux? && Hardware::CPU.intel?
+    bin.install "clockify"
 
-    install_binary_aliases!
+    mandir = buildpath/"man"
+    system bin/"clockify", "man", "--dir", mandir
+    man1.install Dir[mandir/"*.1"]
 
-    # Homebrew will automatically install these, so we don't need to do that
-    doc_files = Dir["README.*", "readme.*", "LICENSE", "LICENSE.*", "CHANGELOG.*"]
-    leftover_contents = Dir["*"] - doc_files
+    generate_completions_from_executable(bin/"clockify", "completions")
+  end
 
-    # Install any leftover files in pkgshare; these are probably config or
-    # sample files.
-    pkgshare.install(*leftover_contents) unless leftover_contents.empty?
+  test do
+    assert_match version.to_s, shell_output("#{bin}/clockify --version")
   end
 end
